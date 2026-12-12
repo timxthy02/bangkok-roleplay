@@ -219,11 +219,6 @@ audio{width:100%;margin-top:10px;border-radius:10px}
   padding:11px 14px;font-size:13.5px;font-weight:600;line-height:1.45;margin-bottom:12px;display:none}
 .warn-banner.show{display:block}
 
-/* Optional teacher voice drawer */
-.tvoice{margin-top:18px;border:1.5px dashed #d6d1c4;background:#faf8f3}
-.tvoice-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
-.tv-row{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;padding:8px 10px;border-radius:10px;border:1px solid var(--line);font-size:13.5px}
-.tv-row span{flex:1;min-width:0}
 </style>
 </head>
 <body>
@@ -301,21 +296,6 @@ audio{width:100%;margin-top:10px;border-radius:10px}
 
     <div style="margin-top:12px;text-align:center">
       <button type="button" class="btn" id="bBackScript">← Edit Script Choices</button>
-    </div>
-
-    <!-- Optional Teacher Voice Setup (collapsed by default) -->
-    <div class="card tvoice collapsed" id="tvCard">
-      <button type="button" class="guide-head" id="tvTog" aria-expanded="false">
-        <span style="font-size:13px;font-weight:700;color:var(--muted)">Teacher Voice Setup (Optional)</span>
-        <span class="tog" id="tvTogTxt">Open</span>
-      </button>
-      <div class="guide-body">
-        <p style="font-size:12.5px;color:var(--muted);margin:0 0 8px;line-height:1.45">
-          The Tourist's lines are already included in both playback and the exported audio file. If you want to replace them with your own voice, record the 6 lines below and save a custom copy.
-        </p>
-        <div class="tvoice-list" id="tvList"></div>
-        <button type="button" class="btn main" id="bSaveVoicedHtml" style="width:100%;margin-top:10px">⬇ Save App Copy With My Voice</button>
-      </div>
     </div>
   </div>
 </div>
@@ -1009,73 +989,7 @@ audio{width:100%;margin-top:10px;border-radius:10px}
     triggerDownloadWav();
   });
 
-  /* ---------- Optional Teacher Voice Setup ---------- */
-  const TEACHER_LINES = [
-    { key: 't1',    label: 'Line 1: "Excuse me."' },
-    { key: 'ask_0', label: 'Line 2a: "...What would you recommend doing here?"' },
-    { key: 'ask_1', label: 'Line 2b: "...What would you suggest doing here?"' },
-    { key: 'ask_2', label: 'Line 2c: "...What do you think I should do here?"' },
-    { key: 't3',    label: 'Line 3: "Oh, what can I do there?"' },
-    { key: 't4',    label: 'Line 4: "Nice. Any other recommendations?"' },
-  ];
-
-  $('tvTog').addEventListener('click', () => {
-    const c = $('tvCard').classList.toggle('collapsed');
-    $('tvTog').setAttribute('aria-expanded', String(!c));
-    $('tvTogTxt').textContent = c ? 'Open' : 'Close';
-  });
-
-  function renderTeacherVoice() {
-    $('tvList').innerHTML = TEACHER_LINES.map(ln => {
-      const has = !!EMBEDDED_VOICE[ln.key];
-      return `<div class="tv-row">
-        <span>${ln.label} ${has ? '<b style="color:var(--ok)">✓</b>' : ''}</span>
-        <button type="button" class="act-btn rec" data-tvrec="${ln.key}" style="padding:6px 10px;font-size:12px">${has ? 'Re-rec' : 'Record'}</button>
-        ${has ? `<button type="button" class="act-btn listen" data-tvplay="${ln.key}" style="padding:6px 10px;font-size:12px">▶</button>` : ''}
-      </div>`;
-    }).join('');
-
-    document.querySelectorAll('[data-tvrec]').forEach(b => b.addEventListener('click', () => {
-      const k = b.dataset.tvrec;
-      if (S.recordingStage >= 0) { stopRecording(); return; }
-      b.textContent = '⏹ Stop';
-      startRecording(99, res => {
-        const reader = new FileReader();
-        reader.onload = () => {
-          EMBEDDED_VOICE[k] = reader.result;
-          renderTeacherVoice();
-        };
-        reader.readAsDataURL(res.blob);
-      });
-    }));
-
-    document.querySelectorAll('[data-tvplay]').forEach(b => b.addEventListener('click', () => {
-      const url = EMBEDDED_VOICE[b.dataset.tvplay];
-      if (!url) return;
-      stopSpeech();
-      const a = new Audio(url);
-      activeAudioEl = a;
-      a.play().catch(() => {});
-    }));
-  }
-
-  $('bSaveVoicedHtml').addEventListener('click', () => {
-    const clone = document.documentElement.cloneNode(true);
-    const dataScript = clone.querySelector('#embeddedVoiceData');
-    if (dataScript) dataScript.textContent = JSON.stringify(EMBEDDED_VOICE);
-    const blob = new Blob(['<!DOCTYPE html>\n' + clone.outerHTML], { type: 'text/html;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'recommendations-roleplay-voiced.html';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
-  });
-
   renderScript();
-  renderTeacherVoice();
 })();
 </script>
 </body>
